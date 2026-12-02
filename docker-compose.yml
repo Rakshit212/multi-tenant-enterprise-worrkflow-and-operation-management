@@ -1,0 +1,111 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: enterpriseflow_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-enterpriseflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-enterpriseflow_dev_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-enterpriseflow}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-enterpriseflow} -d ${POSTGRES_DB:-enterpriseflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: enterpriseflow_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: enterpriseflow_backend
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      DEBUG: ${DEBUG:-true}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-to-64-char-random-secret}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-enterpriseflow}:${POSTGRES_PASSWORD:-enterpriseflow_dev_pass}@postgres:5432/${POSTGRES_DB:-enterpriseflow}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      CELERY_TASK_ALWAYS_EAGER: "false"
+      CORS_ORIGINS: '["http://localhost:3000","http://localhost:5173","http://localhost"]'
+      FRONTEND_URL: http://localhost:3000
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: enterpriseflow_celery_worker
+    command: celery -A app.tasks.celery_app.celery_app worker --loglevel=info
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-to-64-char-random-secret}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-enterpriseflow}:${POSTGRES_PASSWORD:-enterpriseflow_dev_pass}@postgres:5432/${POSTGRES_DB:-enterpriseflow}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      CELERY_TASK_ALWAYS_EAGER: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_beat:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: enterpriseflow_celery_beat
+    command: celery -A app.tasks.celery_app.celery_app beat --loglevel=info
+    environment:
+      APP_ENV: ${APP_ENV:-development}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-to-64-char-random-secret}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-enterpriseflow}:${POSTGRES_PASSWORD:-enterpriseflow_dev_pass}@postgres:5432/${POSTGRES_DB:-enterpriseflow}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      CELERY_TASK_ALWAYS_EAGER: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: enterpriseflow_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:
+  backend_uploads:
