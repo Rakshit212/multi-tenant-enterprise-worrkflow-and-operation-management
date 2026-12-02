@@ -23,7 +23,7 @@ def paginate_query(
     count_stmt = select(func.count()).select_from(stmt.order_by(None).subquery())
     total = db.scalar(count_stmt) or 0
 
-    rows = db.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).all()
+    rows = db.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).unique().all()
     items: List[T] = [mapper(row) for row in rows] if mapper else list(rows)
     total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 1
 

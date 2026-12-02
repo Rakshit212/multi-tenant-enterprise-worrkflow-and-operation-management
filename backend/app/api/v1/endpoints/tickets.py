@@ -4,7 +4,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import func, or_, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.deps import TenantContext, require_permission
 from app.core.exceptions import ForbiddenError, NotFoundError
@@ -117,7 +117,7 @@ def list_tickets(
         .options(
             joinedload(Ticket.requester),
             joinedload(Ticket.assignee),
-            joinedload(Ticket.comments),
+            selectinload(Ticket.comments),
         )
         .where(Ticket.organization_id == ctx.organization_id)
     )

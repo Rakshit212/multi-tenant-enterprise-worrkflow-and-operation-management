@@ -4,7 +4,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.deps import TenantContext, require_permission
 from app.core.exceptions import ConflictError, NotFoundError
@@ -95,8 +95,8 @@ def list_projects(
         select(Project)
         .options(
             joinedload(Project.manager),
-            joinedload(Project.tasks),
-            joinedload(Project.members).joinedload(ProjectMember.user),
+            selectinload(Project.tasks),
+            selectinload(Project.members).joinedload(ProjectMember.user),
         )
         .where(Project.organization_id == ctx.organization_id)
     )

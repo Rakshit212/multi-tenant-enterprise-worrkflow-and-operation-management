@@ -156,6 +156,13 @@ def test_full_enterprise_workflows(client):
     assert audits.status_code == 200
     assert audits.json()["total"] >= 5
 
+    # Verify paginated list endpoints with populated collections
+    assert client.get("/api/v1/projects", headers=headers).json()["total"] == 1
+    assert client.get("/api/v1/tasks", headers=headers).json()["total"] == 1
+    assert client.get("/api/v1/tickets", headers=headers).json()["total"] == 1
+    assert client.get("/api/v1/approvals", headers=headers).json()["total"] == 1
+    assert client.get("/api/v1/employees", headers=headers).json()["total"] == 2
+
     # 7. WebSocket notifications connection
     with client.websocket_connect(
         f"/api/v1/ws/notifications?token={org['access_token']}&organization_id={org['active_organization_id']}"

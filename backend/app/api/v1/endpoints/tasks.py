@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from fastapi.responses import FileResponse
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.api.deps import TenantContext, require_permission
 from app.core.exceptions import NotFoundError
@@ -156,8 +156,8 @@ def list_tasks(
             joinedload(Task.project),
             joinedload(Task.assignee),
             joinedload(Task.reporter),
-            joinedload(Task.comments),
-            joinedload(Task.attachments),
+            selectinload(Task.comments),
+            selectinload(Task.attachments),
         )
         .where(Task.organization_id == ctx.organization_id)
     )
