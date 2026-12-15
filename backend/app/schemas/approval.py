@@ -1,6 +1,5 @@
 import uuid
 from datetime import date, datetime
-from typing import Optional
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -8,11 +7,11 @@ from pydantic import BaseModel, Field, model_validator
 class ApprovalCreate(BaseModel):
     request_type: str = Field(pattern="^(leave|expense)$")
     title: str = Field(min_length=3, max_length=180)
-    description: Optional[str] = None
-    amount: Optional[float] = Field(default=None, gt=0)
-    currency: Optional[str] = Field(default="USD", max_length=10)
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
+    description: str | None = None
+    amount: float | None = Field(default=None, gt=0)
+    currency: str | None = Field(default="USD", max_length=10)
+    start_date: date | None = None
+    end_date: date | None = None
 
     @model_validator(mode="after")
     def validate_type_fields(self):
@@ -28,7 +27,7 @@ class ApprovalCreate(BaseModel):
 
 class ApprovalDecisionRequest(BaseModel):
     decision: str = Field(pattern="^(approved|rejected)$")
-    rejection_reason: Optional[str] = Field(default=None, max_length=1000)
+    rejection_reason: str | None = Field(default=None, max_length=1000)
 
     @model_validator(mode="after")
     def validate_rejection_reason(self):
@@ -44,17 +43,17 @@ class ApprovalOut(BaseModel):
     organization_id: uuid.UUID
     request_type: str
     title: str
-    description: Optional[str] = None
+    description: str | None = None
     requester_id: uuid.UUID
-    requester_name: Optional[str] = None
-    approver_id: Optional[uuid.UUID] = None
-    approver_name: Optional[str] = None
+    requester_name: str | None = None
+    approver_id: uuid.UUID | None = None
+    approver_name: str | None = None
     status: str
-    amount: Optional[float] = None
-    currency: Optional[str] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
-    rejection_reason: Optional[str] = None
-    decided_at: Optional[datetime] = None
+    amount: float | None = None
+    currency: str | None = None
+    start_date: date | None = None
+    end_date: date | None = None
+    rejection_reason: str | None = None
+    decided_at: datetime | None = None
     created_at: datetime
     updated_at: datetime

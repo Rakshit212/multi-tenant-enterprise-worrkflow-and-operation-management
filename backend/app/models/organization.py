@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any, Optional
+from typing import Any
 
 from sqlalchemy import (
     JSON,
@@ -23,14 +23,12 @@ class Organization(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     slug: Mapped[str] = mapped_column(String(160), unique=True, index=True, nullable=False)
-    industry: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    size: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
-    website: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    industry: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    size: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    website: Mapped[str | None] = mapped_column(String(255), nullable=True)
     timezone: Mapped[str] = mapped_column(String(64), default="UTC", nullable=False)
-    logo_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
-    settings_json: Mapped[dict[str, Any]] = mapped_column(
-        JSON, default=dict, nullable=False
-    )
+    logo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    settings_json: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     owner_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -51,7 +49,7 @@ class Role(UUIDPrimaryKeyMixin, Base):
 
     name: Mapped[str] = mapped_column(String(50), unique=True, index=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(80), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
     hierarchy_level: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
     is_system: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
@@ -71,7 +69,7 @@ class Permission(UUIDPrimaryKeyMixin, Base):
     code: Mapped[str] = mapped_column(String(80), unique=True, index=True, nullable=False)
     resource: Mapped[str] = mapped_column(String(50), nullable=False)
     action: Mapped[str] = mapped_column(String(50), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    description: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     role_permissions = relationship(
         "RolePermission",
@@ -100,9 +98,7 @@ class RolePermission(Base):
 
 class OrganizationMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "organization_members"
-    __table_args__ = (
-        UniqueConstraint("organization_id", "user_id", name="uq_org_member_user"),
-    )
+    __table_args__ = (UniqueConstraint("organization_id", "user_id", name="uq_org_member_user"),)
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -121,10 +117,10 @@ class OrganizationMember(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("roles.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    department: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
-    job_title: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    department: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    job_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
     status: Mapped[str] = mapped_column(String(30), default="active", index=True, nullable=False)
-    invited_by: Mapped[Optional[uuid.UUID]] = mapped_column(
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,

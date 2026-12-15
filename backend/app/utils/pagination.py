@@ -1,5 +1,6 @@
 import math
-from typing import Any, Callable, List, Optional, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -14,7 +15,7 @@ def paginate_query(
     stmt: Any,
     page: int = 1,
     page_size: int = 20,
-    mapper: Optional[Callable[[Any], T]] = None,
+    mapper: Callable[[Any], T] | None = None,
 ) -> PaginatedResponse[T]:
     """Execute a SQLAlchemy 2.0 select statement with offset/limit pagination."""
     page = max(1, page)
@@ -24,7 +25,7 @@ def paginate_query(
     total = db.scalar(count_stmt) or 0
 
     rows = db.scalars(stmt.offset((page - 1) * page_size).limit(page_size)).unique().all()
-    items: List[T] = [mapper(row) for row in rows] if mapper else list(rows)
+    items: list[T] = [mapper(row) for row in rows] if mapper else list(rows)
     total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 1
 
     return PaginatedResponse(

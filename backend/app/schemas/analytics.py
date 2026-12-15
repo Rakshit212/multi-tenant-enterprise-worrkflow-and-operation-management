@@ -1,5 +1,4 @@
 import uuid
-from typing import List
 
 from pydantic import BaseModel
 
@@ -36,7 +35,7 @@ class DashboardAnalyticsOut(BaseModel):
     open_tickets: int
     pending_approvals: int
     project_completion_rate: float
-    task_distribution: List[StatusCountItem]
-    ticket_distribution: List[StatusCountItem]
-    monthly_activity: List[MonthlyActivityItem]
-    employee_productivity: List[EmployeeProductivityItem]
+    task_distribution: list[StatusCountItem]
+    ticket_distribution: list[StatusCountItem]
+    monthly_activity: list[MonthlyActivityItem]
+    employee_productivity: list[EmployeeProductivityItem]

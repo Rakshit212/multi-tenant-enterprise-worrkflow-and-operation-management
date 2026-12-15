@@ -1,4 +1,4 @@
-from typing import Generic, List, Optional, TypeVar
+from typing import Generic, TypeVar
 
 from pydantic import BaseModel
 
@@ -6,7 +6,7 @@ T = TypeVar("T")
 
 
 class PaginatedResponse(BaseModel, Generic[T]):
-    items: List[T]
+    items: list[T]
     total: int
     page: int
     page_size: int
@@ -15,4 +15,4 @@ class PaginatedResponse(BaseModel, Generic[T]):
 
 class MessageResponse(BaseModel):
     message: str
-    token: Optional[str] = None
+    token: str | None = None

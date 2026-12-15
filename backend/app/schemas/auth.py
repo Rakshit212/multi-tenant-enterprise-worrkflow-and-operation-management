@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import List, Optional
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -10,7 +9,7 @@ class RegisterRequest(BaseModel):
     password: str = Field(min_length=8, max_length=128)
     full_name: str = Field(min_length=2, max_length=150)
     organization_name: str = Field(min_length=2, max_length=160)
-    industry: Optional[str] = Field(default=None, max_length=100)
+    industry: str | None = Field(default=None, max_length=100)
 
 
 class LoginRequest(BaseModel):
@@ -23,7 +22,7 @@ class RefreshRequest(BaseModel):
 
 
 class LogoutRequest(BaseModel):
-    refresh_token: Optional[str] = None
+    refresh_token: str | None = None
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -45,9 +44,9 @@ class ChangePasswordRequest(BaseModel):
 
 
 class UpdateProfileRequest(BaseModel):
-    full_name: Optional[str] = Field(default=None, min_length=2, max_length=150)
-    phone: Optional[str] = Field(default=None, max_length=40)
-    job_title: Optional[str] = Field(default=None, max_length=120)
+    full_name: str | None = Field(default=None, min_length=2, max_length=150)
+    phone: str | None = Field(default=None, max_length=40)
+    job_title: str | None = Field(default=None, max_length=120)
 
 
 class OrgMembershipSummary(BaseModel):
@@ -58,9 +57,9 @@ class OrgMembershipSummary(BaseModel):
     organization_slug: str
     role_name: str
     role_display_name: str
-    permissions: List[str]
-    department: Optional[str] = None
-    job_title: Optional[str] = None
+    permissions: list[str]
+    department: str | None = None
+    job_title: str | None = None
     status: str
 
 
@@ -70,13 +69,13 @@ class UserPublic(BaseModel):
     id: uuid.UUID
     email: EmailStr
     full_name: str
-    phone: Optional[str] = None
-    job_title: Optional[str] = None
-    avatar_url: Optional[str] = None
+    phone: str | None = None
+    job_title: str | None = None
+    avatar_url: str | None = None
     is_active: bool
     is_verified: bool
     is_super_admin: bool
-    last_login_at: Optional[datetime] = None
+    last_login_at: datetime | None = None
     created_at: datetime
 
 
@@ -86,6 +85,6 @@ class AuthTokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserPublic
-    organizations: List[OrgMembershipSummary]
-    active_organization_id: Optional[uuid.UUID] = None
-    verification_token: Optional[str] = None
+    organizations: list[OrgMembershipSummary]
+    active_organization_id: uuid.UUID | None = None
+    verification_token: str | None = None

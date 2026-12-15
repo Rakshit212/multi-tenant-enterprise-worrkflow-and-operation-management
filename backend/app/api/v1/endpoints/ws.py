@@ -1,5 +1,4 @@
 import uuid
-from typing import Optional
 
 import jwt
 from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect, status
@@ -19,7 +18,7 @@ router = APIRouter(tags=["WebSockets"])
 async def notifications_websocket(
     websocket: WebSocket,
     token: str = Query(...),
-    organization_id: Optional[str] = Query(default=None),
+    organization_id: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     try:
@@ -32,7 +31,7 @@ async def notifications_websocket(
         await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
         return
 
-    org_uuid: Optional[uuid.UUID] = None
+    org_uuid: uuid.UUID | None = None
     try:
         user = db.get(User, user_id)
         if not user or not user.is_active:
@@ -49,9 +48,7 @@ async def notifications_websocket(
             except ValueError:
                 await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
                 return
-            membership = db.scalar(
-                stmt.where(OrganizationMember.organization_id == requested_org)
-            )
+            membership = db.scalar(stmt.where(OrganizationMember.organization_id == requested_org))
         else:
             membership = db.scalar(stmt.order_by(OrganizationMember.joined_at.asc()))
 

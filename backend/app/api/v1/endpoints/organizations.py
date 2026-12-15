@@ -1,6 +1,5 @@
 import re
 import uuid
-from typing import List
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
@@ -24,7 +23,7 @@ from app.services.auth_service import build_org_summaries
 router = APIRouter(prefix="/organizations", tags=["Organizations"])
 
 
-@router.get("", response_model=List[OrgMembershipSummary])
+@router.get("", response_model=list[OrgMembershipSummary])
 def list_my_organizations(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -120,7 +119,7 @@ def update_current_organization(
     return OrganizationOut.model_validate(org)
 
 
-@router.get("/roles", response_model=List[RoleOut])
+@router.get("/roles", response_model=list[RoleOut])
 def list_roles(
     ctx: TenantContext = Depends(require_permission("employee:read")),
     db: Session = Depends(get_db),

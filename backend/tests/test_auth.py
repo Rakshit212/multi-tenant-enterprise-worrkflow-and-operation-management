@@ -56,11 +56,9 @@ def test_refresh_token_rotation_and_reuse_detection(client):
 
 
 def test_forgot_and_reset_password_and_logout(client):
-    data = register_org(client, "carol@gamma.com", "Gamma Corp", "Carol Lead")
+    register_org(client, "carol@gamma.com", "Gamma Corp", "Carol Lead")
 
-    forgot = client.post(
-        "/api/v1/auth/forgot-password", json={"email": "carol@gamma.com"}
-    )
+    forgot = client.post("/api/v1/auth/forgot-password", json={"email": "carol@gamma.com"})
     assert forgot.status_code == 200
     reset_token = forgot.json()["token"]
     assert reset_token

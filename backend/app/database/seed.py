@@ -1,6 +1,6 @@
 """Seed clearly identified demo organizations and sample accounts for local evaluation."""
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,13 +22,11 @@ def seed_demo_data(db: Session) -> dict:
     """Populate idempotent sample organizations and demo accounts."""
     roles = ensure_roles_and_permissions(db)
 
-    existing_org = db.scalar(
-        select(Organization).where(Organization.slug == "acme-enterprise")
-    )
+    existing_org = db.scalar(select(Organization).where(Organization.slug == "acme-enterprise"))
     if existing_org:
         return {"status": "already_seeded", "organization": existing_org.name}
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Demo Organization A: Acme Enterprise
     admin_user = User(

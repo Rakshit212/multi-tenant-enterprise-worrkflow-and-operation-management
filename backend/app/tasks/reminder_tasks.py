@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
@@ -14,7 +14,7 @@ def send_upcoming_deadline_reminders() -> dict:
     db = SessionLocal()
     created = 0
     try:
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         soon = now + timedelta(hours=24)
         tasks = db.scalars(
             select(Task).where(
@@ -36,7 +36,7 @@ def send_upcoming_deadline_reminders() -> dict:
                     Notification.title == title,
                 )
             )
-            if not exists and task.assignee_id is not None:
+            if not exists and task.assignee_id is not None and task.due_date is not None:
                 db.add(
                     Notification(
                         organization_id=task.organization_id,

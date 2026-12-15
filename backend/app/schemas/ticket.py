@@ -1,34 +1,25 @@
 import uuid
 from datetime import datetime
-from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
 
 class TicketCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
-    description: Optional[str] = None
-    category: str = Field(
-        default="it", pattern="^(it|hr|facilities|access|billing|other)$"
-    )
+    description: str | None = None
+    category: str = Field(default="it", pattern="^(it|hr|facilities|access|billing|other)$")
     priority: str = Field(default="medium", pattern="^(low|medium|high|critical)$")
-    assignee_id: Optional[uuid.UUID] = None
+    assignee_id: uuid.UUID | None = None
 
 
 class TicketUpdate(BaseModel):
-    title: Optional[str] = Field(default=None, min_length=3, max_length=200)
-    description: Optional[str] = None
-    category: Optional[str] = Field(
-        default=None, pattern="^(it|hr|facilities|access|billing|other)$"
-    )
-    priority: Optional[str] = Field(
-        default=None, pattern="^(low|medium|high|critical)$"
-    )
-    status: Optional[str] = Field(
-        default=None, pattern="^(open|in_progress|waiting|resolved|closed)$"
-    )
-    assignee_id: Optional[uuid.UUID] = None
-    resolution_notes: Optional[str] = None
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    description: str | None = None
+    category: str | None = Field(default=None, pattern="^(it|hr|facilities|access|billing|other)$")
+    priority: str | None = Field(default=None, pattern="^(low|medium|high|critical)$")
+    status: str | None = Field(default=None, pattern="^(open|in_progress|waiting|resolved|closed)$")
+    assignee_id: uuid.UUID | None = None
+    resolution_notes: str | None = None
 
 
 class TicketCommentCreate(BaseModel):
@@ -52,8 +43,8 @@ class TicketHistoryOut(BaseModel):
     changed_by: uuid.UUID
     actor_name: str
     field_name: str
-    old_value: Optional[str] = None
-    new_value: Optional[str] = None
+    old_value: str | None = None
+    new_value: str | None = None
     created_at: datetime
 
 
@@ -62,21 +53,21 @@ class TicketOut(BaseModel):
     organization_id: uuid.UUID
     ticket_number: str
     title: str
-    description: Optional[str] = None
+    description: str | None = None
     category: str
     priority: str
     status: str
     requester_id: uuid.UUID
-    requester_name: Optional[str] = None
-    assignee_id: Optional[uuid.UUID] = None
-    assignee_name: Optional[str] = None
-    resolution_notes: Optional[str] = None
-    resolved_at: Optional[datetime] = None
+    requester_name: str | None = None
+    assignee_id: uuid.UUID | None = None
+    assignee_name: str | None = None
+    resolution_notes: str | None = None
+    resolved_at: datetime | None = None
     comment_count: int = 0
     created_at: datetime
     updated_at: datetime
 
 
 class TicketDetailOut(TicketOut):
-    comments: List[TicketCommentOut] = Field(default_factory=list)
-    history: List[TicketHistoryOut] = Field(default_factory=list)
+    comments: list[TicketCommentOut] = Field(default_factory=list)
+    history: list[TicketHistoryOut] = Field(default_factory=list)

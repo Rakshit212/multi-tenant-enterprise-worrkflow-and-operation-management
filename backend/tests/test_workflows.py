@@ -1,4 +1,4 @@
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from tests.conftest import register_org
 
@@ -41,7 +41,7 @@ def test_full_enterprise_workflows(client):
     project_id = proj_resp.json()["id"]
 
     # 3. Create task assigned to dev_user_id, update status, comment, upload/download file
-    due_soon = (datetime.now(timezone.utc) + timedelta(hours=6)).isoformat()
+    due_soon = (datetime.now(UTC) + timedelta(hours=6)).isoformat()
     task_resp = client.post(
         "/api/v1/tasks",
         headers=headers,
@@ -85,9 +85,7 @@ def test_full_enterprise_workflows(client):
     assert att_resp.status_code == 201
     att_id = att_resp.json()["id"]
 
-    dl_resp = client.get(
-        f"/api/v1/tasks/{task_id}/attachments/{att_id}/download", headers=headers
-    )
+    dl_resp = client.get(f"/api/v1/tasks/{task_id}/attachments/{att_id}/download", headers=headers)
     assert dl_resp.status_code == 200
     assert dl_resp.content == b"Rate limit spec content"
 

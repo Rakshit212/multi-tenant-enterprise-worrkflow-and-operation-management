@@ -1,5 +1,5 @@
 import uuid
-from typing import Optional, Type, TypeVar
+from typing import Any, Protocol, TypeVar
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -7,12 +7,18 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ForbiddenError, NotFoundError
 from app.models.organization import OrganizationMember
 
-ModelT = TypeVar("ModelT")
+
+class TenantOwnedModel(Protocol):
+    id: Any
+    organization_id: Any
+
+
+ModelT = TypeVar("ModelT", bound=TenantOwnedModel)
 
 
 def get_org_scoped_or_404(
     db: Session,
-    model: Type[ModelT],
+    model: type[ModelT],
     record_id: uuid.UUID,
     organization_id: uuid.UUID,
     label: str = "Resource",
@@ -31,9 +37,9 @@ def get_org_scoped_or_404(
 
 def ensure_user_in_organization(
     db: Session,
-    user_id: Optional[uuid.UUID],
+    user_id: uuid.UUID | None,
     organization_id: uuid.UUID,
-) -> Optional[OrganizationMember]:
+) -> OrganizationMember | None:
     """Ensure a referenced user (e.g. assignee or manager) is an active member of the organization."""
     if user_id is None:
         return None
@@ -45,7 +51,5 @@ def ensure_user_in_organization(
         )
     )
     if not member:
-        raise ForbiddenError(
-            "Target user does not belong to the active organization"
-        )
+        raise ForbiddenError("Target user does not belong to the active organization")
     return member

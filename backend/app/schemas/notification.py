@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict
 
@@ -14,7 +13,7 @@ class NotificationOut(BaseModel):
     type: str
     title: str
     message: str
-    link: Optional[str] = None
+    link: str | None = None
     is_read: bool
     created_at: datetime
 

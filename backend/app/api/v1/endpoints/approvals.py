@@ -1,6 +1,5 @@
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import select
@@ -51,8 +50,8 @@ def _to_approval_out(item: ApprovalRequest) -> ApprovalOut:
 
 @router.get("", response_model=PaginatedResponse[ApprovalOut])
 def list_approvals(
-    request_type: Optional[str] = Query(default=None),
-    status_filter: Optional[str] = Query(default=None, alias="status"),
+    request_type: str | None = Query(default=None),
+    status_filter: str | None = Query(default=None, alias="status"),
     mine_only: bool = Query(default=False),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
@@ -136,14 +135,14 @@ def create_approval_request(
     db.commit()
     invalidate_org_analytics_cache(ctx.organization_id)
 
-    loaded = db.scalar(
+    loaded = db.scalars(
         select(ApprovalRequest)
         .options(
             joinedload(ApprovalRequest.requester),
             joinedload(ApprovalRequest.approver),
         )
         .where(ApprovalRequest.id == req.id)
-    )
+    ).one()
     return _to_approval_out(loaded)
 
 
@@ -169,9 +168,11 @@ def decide_approval_request(
     req.status = payload.decision
     req.approver_id = ctx.user.id
     req.rejection_reason = (
-        payload.rejection_reason.strip() if payload.decision == "rejected" and payload.rejection_reason else None
+        payload.rejection_reason.strip()
+        if payload.decision == "rejected" and payload.rejection_reason
+        else None
     )
-    req.decided_at = datetime.now(timezone.utc)
+    req.decided_at = datetime.now(UTC)
 
     record_audit_log(
         db,
@@ -206,12 +207,12 @@ def decide_approval_request(
     db.commit()
     invalidate_org_analytics_cache(ctx.organization_id)
 
-    loaded = db.scalar(
+    loaded = db.scalars(
         select(ApprovalRequest)
         .options(
             joinedload(ApprovalRequest.requester),
             joinedload(ApprovalRequest.approver),
         )
         .where(ApprovalRequest.id == req.id)
-    )
+    ).one()
     return _to_approval_out(loaded)

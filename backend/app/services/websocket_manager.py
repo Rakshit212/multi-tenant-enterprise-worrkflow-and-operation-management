@@ -1,7 +1,7 @@
 import json
 import uuid
 from collections import defaultdict
-from typing import Any, Dict, Set
+from typing import Any
 
 from fastapi import WebSocket
 
@@ -10,7 +10,7 @@ class NotificationWebSocketManager:
     """Manages active WebSocket connections keyed by (organization_id, user_id)."""
 
     def __init__(self) -> None:
-        self._connections: Dict[tuple[str, str], Set[WebSocket]] = defaultdict(set)
+        self._connections: dict[tuple[str, str], set[WebSocket]] = defaultdict(set)
 
     async def connect(
         self, websocket: WebSocket, organization_id: uuid.UUID, user_id: uuid.UUID
@@ -31,7 +31,7 @@ class NotificationWebSocketManager:
             self._connections.pop(key, None)
 
     async def send_to_user(
-        self, organization_id: uuid.UUID, user_id: uuid.UUID, payload: Dict[str, Any]
+        self, organization_id: uuid.UUID, user_id: uuid.UUID, payload: dict[str, Any]
     ) -> None:
         key = (str(organization_id), str(user_id))
         sockets = list(self._connections.get(key, set()))

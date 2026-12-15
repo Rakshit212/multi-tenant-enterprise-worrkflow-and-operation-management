@@ -80,4 +80,29 @@ This roadmap organizes the build of **EnterpriseFlow** into 60 incremental daily
 ## Phase 10: Final QA, Documentation & Portfolio Polish (Days 58–60)
 - [x] **Day 58**: End-to-end live verification of API + UI flows
 - [x] **Day 59**: Comprehensive `README.md` with architecture diagrams, setup, API docs, and demo credentials
-- [ ] **Day 60**: Remote GitHub repository creation/push (pending GitHub CLI authentication by maintainer) and live cloud deployment
+- [x] **Day 60**: Remote GitHub repository linked (`https://github.com/Rakshit212/multi-tenant-enterprise-worrkflow-and-operation-management`)
+
+---
+
+## 20-Day Enterprise Polish & Hardening Roadmap
+
+- [x] **Day 1**: Backend code quality (Ruff, Black, MyPy configured, lint/type issues cleaned, CI updated)
+- [ ] **Day 2**: Frontend code quality (ESLint, Prettier, TypeScript cleanup)
+- [ ] **Day 3**: API rate limiting unit tests & excessive/unauthorized request verification
+- [ ] **Day 4**: Task attachment MIME type, extension & file-size security tests
+- [ ] **Day 5**: Audit log CSV export endpoint (`GET /api/v1/audit-logs/export`)
+- [ ] **Day 6**: Frontend CSV export button on `AuditLogsPage` with loading/error states
+- [ ] **Day 7**: Project deadline overdue highlighting & status indicators
+- [ ] **Day 8**: Task assignee, status & priority filtering enhancements
+- [ ] **Day 9**: Task Kanban React Testing Library tests
+- [ ] **Day 10**: Approval workflow & rejection modal validation tests
+- [ ] **Day 11**: PostgreSQL service & Alembic migration checks in GitHub Actions CI
+- [ ] **Day 12**: Celery upcoming deadline reminder & failure-handling tests
+- [ ] **Day 13**: Global search across projects, tasks & tickets with keyboard shortcut
+- [ ] **Day 14**: Employee UI avatar initials & consistent role/status color badges
+- [ ] **Day 15**: Docker Compose healthcheck & full-stack container verification
+- [ ] **Day 16**: Capture verified application screenshots in `docs/screenshots/`
+- [ ] **Day 17**: Update `README.md` with verified screenshots and API documentation
+- [ ] **Day 18**: Enhanced `/health` endpoint with PostgreSQL & Redis readiness checks
+- [ ] **Day 19**: Cloud deployment preparation & live verification (if credentials available)
+- [ ] **Day 20**: Final QA across backend, frontend, security, performance & documentation

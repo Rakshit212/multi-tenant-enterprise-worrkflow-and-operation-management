@@ -1,5 +1,3 @@
-from typing import Optional
-
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
@@ -17,9 +15,9 @@ router = APIRouter(prefix="/audit-logs", tags=["Audit Logs"])
 
 @router.get("", response_model=PaginatedResponse[AuditLogOut])
 def list_audit_logs(
-    search: Optional[str] = Query(default=None),
-    action: Optional[str] = Query(default=None),
-    resource_type: Optional[str] = Query(default=None),
+    search: str | None = Query(default=None),
+    action: str | None = Query(default=None),
+    resource_type: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=25, ge=1, le=100),
     ctx: TenantContext = Depends(require_permission("audit:read")),

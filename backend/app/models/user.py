@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -15,26 +14,24 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
-    phone: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-    job_title: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
-    avatar_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    job_title: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    avatar_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
 
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_super_admin: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
-    email_verification_token_hash: Mapped[Optional[str]] = mapped_column(
+    email_verification_token_hash: Mapped[str | None] = mapped_column(
         String(128), nullable=True, index=True
     )
-    password_reset_token_hash: Mapped[Optional[str]] = mapped_column(
+    password_reset_token_hash: Mapped[str | None] = mapped_column(
         String(128), nullable=True, index=True
     )
-    password_reset_expires_at: Mapped[Optional[datetime]] = mapped_column(
+    password_reset_expires_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
-    last_login_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     memberships = relationship(
         "OrganizationMember",
@@ -62,7 +59,7 @@ class RefreshToken(UUIDPrimaryKeyMixin, Base):
     jti: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
     family_id: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
-    replaced_by_jti: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    replaced_by_jti: Mapped[str | None] = mapped_column(String(64), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False

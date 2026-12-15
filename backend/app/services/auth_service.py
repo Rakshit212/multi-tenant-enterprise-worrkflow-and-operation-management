@@ -1,7 +1,6 @@
 import re
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from sqlalchemy import select, update
@@ -36,7 +35,7 @@ def _slugify(value: str) -> str:
     return f"{base}-{uuid.uuid4().hex[:6]}"
 
 
-def build_org_summaries(db: Session, user_id: uuid.UUID) -> List[OrgMembershipSummary]:
+def build_org_summaries(db: Session, user_id: uuid.UUID) -> list[OrgMembershipSummary]:
     memberships = db.scalars(
         select(OrganizationMember)
         .options(
@@ -71,8 +70,8 @@ def _issue_tokens(
     db: Session,
     user: User,
     *,
-    family_id: Optional[str] = None,
-    verification_token: Optional[str] = None,
+    family_id: str | None = None,
+    verification_token: str | None = None,
 ) -> AuthTokenResponse:
     orgs = build_org_summaries(db, user.id)
     active_org_id = orgs[0].organization_id if orgs else None
@@ -117,8 +116,8 @@ def _issue_tokens(
 def register_user_and_org(
     db: Session,
     payload: RegisterRequest,
-    ip_address: Optional[str] = None,
-    user_agent: Optional[str] = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
 ) -> AuthTokenResponse:
     existing = db.scalar(select(User).where(User.email == payload.email.lower()))
     if existing:
@@ -188,8 +187,8 @@ def authenticate_user(
     db: Session,
     email: str,
     password: str,
-    ip_address: Optional[str] = None,
-    user_agent: Optional[str] = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
 ) -> AuthTokenResponse:
     user = db.scalar(select(User).where(User.email == email.lower()))
     if not user or not verify_password(password, user.hashed_password):
@@ -197,7 +196,7 @@ def authenticate_user(
     if not user.is_active:
         raise UnauthorizedError("User account is deactivated")
 
-    user.last_login_at = datetime.now(timezone.utc)
+    user.last_login_at = datetime.now(UTC)
     orgs = build_org_summaries(db, user.id)
     primary_org_id = orgs[0].organization_id if orgs else None
 
@@ -218,18 +217,16 @@ def authenticate_user(
 def rotate_refresh_token(db: Session, raw_refresh_token: str) -> AuthTokenResponse:
     try:
         payload = decode_token(raw_refresh_token)
-    except jwt.ExpiredSignatureError:
-        raise UnauthorizedError("Refresh token has expired")
-    except jwt.PyJWTError:
-        raise UnauthorizedError("Invalid refresh token")
+    except jwt.ExpiredSignatureError as exc:
+        raise UnauthorizedError("Refresh token has expired") from exc
+    except jwt.PyJWTError as exc:
+        raise UnauthorizedError("Invalid refresh token") from exc
 
     if payload.get("type") != "refresh":
         raise UnauthorizedError("Invalid token type")
 
     token_hash_val = hash_token(raw_refresh_token)
-    stored = db.scalar(
-        select(RefreshToken).where(RefreshToken.token_hash == token_hash_val)
-    )
+    stored = db.scalar(select(RefreshToken).where(RefreshToken.token_hash == token_hash_val))
     if not stored:
         raise UnauthorizedError("Refresh token not recognized")
 
@@ -245,8 +242,8 @@ def rotate_refresh_token(db: Session, raw_refresh_token: str) -> AuthTokenRespon
 
     expires_at = stored.expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    if expires_at < datetime.now(timezone.utc):
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at < datetime.now(UTC):
         stored.is_revoked = True
         db.commit()
         raise UnauthorizedError("Refresh token expired")
@@ -273,7 +270,7 @@ def rotate_refresh_token(db: Session, raw_refresh_token: str) -> AuthTokenRespon
     return response
 
 
-def logout_user(db: Session, user: User, raw_refresh_token: Optional[str]) -> None:
+def logout_user(db: Session, user: User, raw_refresh_token: str | None) -> None:
     if raw_refresh_token:
         token_hash_val = hash_token(raw_refresh_token)
         stored = db.scalar(
@@ -291,18 +288,14 @@ def logout_user(db: Session, user: User, raw_refresh_token: Optional[str]) -> No
             db.commit()
     else:
         db.execute(
-            update(RefreshToken)
-            .where(RefreshToken.user_id == user.id)
-            .values(is_revoked=True)
+            update(RefreshToken).where(RefreshToken.user_id == user.id).values(is_revoked=True)
         )
         db.commit()
 
 
 def verify_user_email(db: Session, raw_token: str) -> User:
     token_hash_val = hash_token(raw_token)
-    user = db.scalar(
-        select(User).where(User.email_verification_token_hash == token_hash_val)
-    )
+    user = db.scalar(select(User).where(User.email_verification_token_hash == token_hash_val))
     if not user:
         raise NotFoundError("Invalid or expired verification token")
     user.is_verified = True
@@ -312,13 +305,13 @@ def verify_user_email(db: Session, raw_token: str) -> User:
     return user
 
 
-def request_password_reset(db: Session, email: str) -> Optional[str]:
+def request_password_reset(db: Session, email: str) -> str | None:
     user = db.scalar(select(User).where(User.email == email.lower()))
     if not user:
         return None
     raw_token = generate_secure_token()
     user.password_reset_token_hash = hash_token(raw_token)
-    user.password_reset_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
+    user.password_reset_expires_at = datetime.now(UTC) + timedelta(hours=1)
     db.commit()
 
     reset_url = f"{settings.FRONTEND_URL}/reset-password?token={raw_token}"
@@ -332,24 +325,18 @@ def request_password_reset(db: Session, email: str) -> Optional[str]:
 
 def reset_password_with_token(db: Session, raw_token: str, new_password: str) -> None:
     token_hash_val = hash_token(raw_token)
-    user = db.scalar(
-        select(User).where(User.password_reset_token_hash == token_hash_val)
-    )
+    user = db.scalar(select(User).where(User.password_reset_token_hash == token_hash_val))
     if not user or not user.password_reset_expires_at:
         raise UnauthorizedError("Invalid or expired password reset token")
 
     expires_at = user.password_reset_expires_at
     if expires_at.tzinfo is None:
-        expires_at = expires_at.replace(tzinfo=timezone.utc)
-    if expires_at < datetime.now(timezone.utc):
+        expires_at = expires_at.replace(tzinfo=UTC)
+    if expires_at < datetime.now(UTC):
         raise UnauthorizedError("Password reset token has expired")
 
     user.hashed_password = hash_password(new_password)
     user.password_reset_token_hash = None
     user.password_reset_expires_at = None
-    db.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user.id)
-        .values(is_revoked=True)
-    )
+    db.execute(update(RefreshToken).where(RefreshToken.user_id == user.id).values(is_revoked=True))
     db.commit()

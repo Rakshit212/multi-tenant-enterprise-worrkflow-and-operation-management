@@ -1,5 +1,4 @@
 import uuid
-from typing import Optional
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_, select
@@ -23,9 +22,7 @@ from app.utils.pagination import paginate_query
 router = APIRouter(prefix="/employees", tags=["Employees"])
 
 
-def _to_employee_out(
-    member: OrganizationMember, temp_password: Optional[str] = None
-) -> EmployeeOut:
+def _to_employee_out(member: OrganizationMember, temp_password: str | None = None) -> EmployeeOut:
     return EmployeeOut(
         id=member.id,
         user_id=member.user_id,
@@ -46,10 +43,10 @@ def _to_employee_out(
 
 @router.get("", response_model=PaginatedResponse[EmployeeOut])
 def list_employees(
-    search: Optional[str] = Query(default=None),
-    role: Optional[str] = Query(default=None),
-    status_filter: Optional[str] = Query(default=None, alias="status"),
-    department: Optional[str] = Query(default=None),
+    search: str | None = Query(default=None),
+    role: str | None = Query(default=None),
+    status_filter: str | None = Query(default=None, alias="status"),
+    department: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     ctx: TenantContext = Depends(require_permission("employee:read")),
@@ -99,7 +96,7 @@ def invite_employee(
 
     email = payload.email.lower()
     user = db.scalar(select(User).where(User.email == email))
-    temp_password: Optional[str] = None
+    temp_password: str | None = None
 
     if not user:
         temp_password = payload.password or f"Ef!{generate_secure_token(8)}"
@@ -164,11 +161,11 @@ def invite_employee(
         f"Hello {user.full_name},\nYou have been added to {ctx.organization.name} as {target_role.display_name}.",
     )
 
-    loaded = db.scalar(
+    loaded = db.scalars(
         select(OrganizationMember)
         .options(joinedload(OrganizationMember.user), joinedload(OrganizationMember.role))
         .where(OrganizationMember.id == member.id)
-    )
+    ).one()
     return _to_employee_out(loaded, temp_password=temp_password)
 
 
@@ -228,9 +225,9 @@ def update_employee(
     invalidate_org_analytics_cache(ctx.organization_id)
 
     db.refresh(member)
-    loaded = db.scalar(
+    loaded = db.scalars(
         select(OrganizationMember)
         .options(joinedload(OrganizationMember.user), joinedload(OrganizationMember.role))
         .where(OrganizationMember.id == member.id)
-    )
+    ).one()
     return _to_employee_out(loaded)

@@ -1,8 +1,8 @@
 import hashlib
 import secrets
 import uuid
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 from argon2 import PasswordHasher
@@ -44,15 +44,13 @@ def generate_secure_token(nbytes: int = 32) -> str:
 
 def create_access_token(
     subject: str,
-    extra_claims: Optional[Dict[str, Any]] = None,
-    expires_delta: Optional[timedelta] = None,
+    extra_claims: dict[str, Any] | None = None,
+    expires_delta: timedelta | None = None,
 ) -> str:
     """Create a signed JWT access token."""
-    now = datetime.now(timezone.utc)
-    expire = now + (
-        expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    )
-    payload: Dict[str, Any] = {
+    now = datetime.now(UTC)
+    expire = now + (expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES))
+    payload: dict[str, Any] = {
         "sub": str(subject),
         "type": "access",
         "jti": str(uuid.uuid4()),
@@ -68,13 +66,11 @@ def create_refresh_token_jwt(
     subject: str,
     jti: str,
     family_id: str,
-    expires_delta: Optional[timedelta] = None,
+    expires_delta: timedelta | None = None,
 ) -> tuple[str, datetime]:
     """Create a signed JWT refresh token with JTI and token-family tracking."""
-    now = datetime.now(timezone.utc)
-    expire = now + (
-        expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
-    )
+    now = datetime.now(UTC)
+    expire = now + (expires_delta or timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS))
     payload = {
         "sub": str(subject),
         "type": "refresh",
@@ -87,6 +83,6 @@ def create_refresh_token_jwt(
     return token, expire
 
 
-def decode_token(token: str) -> Dict[str, Any]:
+def decode_token(token: str) -> dict[str, Any]:
     """Decode and validate a JWT token."""
     return jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])

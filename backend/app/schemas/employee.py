@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import Optional
 
 from pydantic import BaseModel, EmailStr, Field
 
@@ -9,18 +8,18 @@ class EmployeeInviteRequest(BaseModel):
     email: EmailStr
     full_name: str = Field(min_length=2, max_length=150)
     role_name: str = Field(default="employee")
-    department: Optional[str] = Field(default=None, max_length=100)
-    job_title: Optional[str] = Field(default=None, max_length=120)
-    password: Optional[str] = Field(default=None, min_length=8, max_length=128)
+    department: str | None = Field(default=None, max_length=100)
+    job_title: str | None = Field(default=None, max_length=120)
+    password: str | None = Field(default=None, min_length=8, max_length=128)
 
 
 class EmployeeUpdateRequest(BaseModel):
-    full_name: Optional[str] = Field(default=None, min_length=2, max_length=150)
-    phone: Optional[str] = Field(default=None, max_length=40)
-    department: Optional[str] = Field(default=None, max_length=100)
-    job_title: Optional[str] = Field(default=None, max_length=120)
-    role_name: Optional[str] = None
-    status: Optional[str] = Field(default=None, pattern="^(active|inactive|invited)$")
+    full_name: str | None = Field(default=None, min_length=2, max_length=150)
+    phone: str | None = Field(default=None, max_length=40)
+    department: str | None = Field(default=None, max_length=100)
+    job_title: str | None = Field(default=None, max_length=120)
+    role_name: str | None = None
+    status: str | None = Field(default=None, pattern="^(active|inactive|invited)$")
 
 
 class EmployeeOut(BaseModel):
@@ -29,12 +28,12 @@ class EmployeeOut(BaseModel):
     organization_id: uuid.UUID
     email: EmailStr
     full_name: str
-    phone: Optional[str] = None
-    department: Optional[str] = None
-    job_title: Optional[str] = None
+    phone: str | None = None
+    department: str | None = None
+    job_title: str | None = None
     role_name: str
     role_display_name: str
     status: str
     is_verified: bool
     joined_at: datetime
-    temporary_password: Optional[str] = None
+    temporary_password: str | None = None

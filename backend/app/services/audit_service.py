@@ -1,5 +1,5 @@
 import uuid
-from typing import Any, Dict, Optional
+from typing import Any
 
 from sqlalchemy.orm import Session
 
@@ -12,12 +12,12 @@ def record_audit_log(
     *,
     action: str,
     resource_type: str,
-    resource_id: Optional[str] = None,
-    organization_id: Optional[uuid.UUID] = None,
-    actor_id: Optional[uuid.UUID] = None,
-    details: Optional[Dict[str, Any]] = None,
-    ip_address: Optional[str] = None,
-    user_agent: Optional[str] = None,
+    resource_id: str | None = None,
+    organization_id: uuid.UUID | None = None,
+    actor_id: uuid.UUID | None = None,
+    details: dict[str, Any] | None = None,
+    ip_address: str | None = None,
+    user_agent: str | None = None,
 ) -> AuditLog:
     """Persist an immutable audit log entry."""
     entry = AuditLog(

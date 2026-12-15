@@ -1,6 +1,5 @@
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import func, or_, select
@@ -103,10 +102,10 @@ def _load_ticket(db: Session, ticket_id: uuid.UUID, org_id: uuid.UUID) -> Ticket
 
 @router.get("", response_model=PaginatedResponse[TicketOut])
 def list_tickets(
-    search: Optional[str] = Query(default=None),
-    status_filter: Optional[str] = Query(default=None, alias="status"),
-    priority: Optional[str] = Query(default=None),
-    category: Optional[str] = Query(default=None),
+    search: str | None = Query(default=None),
+    status_filter: str | None = Query(default=None, alias="status"),
+    priority: str | None = Query(default=None),
+    category: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     ctx: TenantContext = Depends(require_permission("ticket:read")),
@@ -150,11 +149,12 @@ def create_ticket(
     if payload.assignee_id is not None:
         ensure_user_in_organization(db, payload.assignee_id, ctx.organization_id)
 
-    count = db.scalar(
-        select(func.count(Ticket.id)).where(
-            Ticket.organization_id == ctx.organization_id
+    count = (
+        db.scalar(
+            select(func.count(Ticket.id)).where(Ticket.organization_id == ctx.organization_id)
         )
-    ) or 0
+        or 0
+    )
     ticket_number = f"TKT-{count + 1:04d}"
 
     ticket = Ticket(
@@ -256,7 +256,7 @@ def update_ticket(
 
     if "status" in updates:
         if ticket.status in ("resolved", "closed") and ticket.resolved_at is None:
-            ticket.resolved_at = datetime.now(timezone.utc)
+            ticket.resolved_at = datetime.now(UTC)
         elif ticket.status not in ("resolved", "closed"):
             ticket.resolved_at = None
 
@@ -305,7 +305,9 @@ def update_ticket(
     )
 
 
-@router.post("/{ticket_id}/comments", response_model=TicketCommentOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{ticket_id}/comments", response_model=TicketCommentOut, status_code=status.HTTP_201_CREATED
+)
 def add_ticket_comment(
     ticket_id: uuid.UUID,
     payload: TicketCommentCreate,

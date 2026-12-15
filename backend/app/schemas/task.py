@@ -1,6 +1,5 @@
 import uuid
 from datetime import datetime
-from typing import List, Optional
 
 from pydantic import BaseModel, Field
 
@@ -8,24 +7,24 @@ from pydantic import BaseModel, Field
 class TaskCreate(BaseModel):
     project_id: uuid.UUID
     title: str = Field(min_length=2, max_length=200)
-    description: Optional[str] = None
+    description: str | None = None
     status: str = Field(default="todo", pattern="^(todo|in_progress|in_review|done)$")
     priority: str = Field(default="medium", pattern="^(low|medium|high|urgent)$")
-    assignee_id: Optional[uuid.UUID] = None
-    due_date: Optional[datetime] = None
-    estimated_hours: Optional[float] = Field(default=None, ge=0, le=1000)
+    assignee_id: uuid.UUID | None = None
+    due_date: datetime | None = None
+    estimated_hours: float | None = Field(default=None, ge=0, le=1000)
     position: int = 0
 
 
 class TaskUpdate(BaseModel):
-    title: Optional[str] = Field(default=None, min_length=2, max_length=200)
-    description: Optional[str] = None
-    status: Optional[str] = Field(default=None, pattern="^(todo|in_progress|in_review|done)$")
-    priority: Optional[str] = Field(default=None, pattern="^(low|medium|high|urgent)$")
-    assignee_id: Optional[uuid.UUID] = None
-    due_date: Optional[datetime] = None
-    estimated_hours: Optional[float] = Field(default=None, ge=0, le=1000)
-    position: Optional[int] = Field(default=None, ge=0)
+    title: str | None = Field(default=None, min_length=2, max_length=200)
+    description: str | None = None
+    status: str | None = Field(default=None, pattern="^(todo|in_progress|in_review|done)$")
+    priority: str | None = Field(default=None, pattern="^(low|medium|high|urgent)$")
+    assignee_id: uuid.UUID | None = None
+    due_date: datetime | None = None
+    estimated_hours: float | None = Field(default=None, ge=0, le=1000)
+    position: int | None = Field(default=None, ge=0)
 
 
 class TaskCommentCreate(BaseModel):
@@ -58,8 +57,8 @@ class TaskHistoryOut(BaseModel):
     changed_by: uuid.UUID
     actor_name: str
     field_name: str
-    old_value: Optional[str] = None
-    new_value: Optional[str] = None
+    old_value: str | None = None
+    new_value: str | None = None
     created_at: datetime
 
 
@@ -67,20 +66,20 @@ class TaskOut(BaseModel):
     id: uuid.UUID
     organization_id: uuid.UUID
     project_id: uuid.UUID
-    project_name: Optional[str] = None
-    project_key: Optional[str] = None
+    project_name: str | None = None
+    project_key: str | None = None
     title: str
-    description: Optional[str] = None
+    description: str | None = None
     status: str
     priority: str
-    assignee_id: Optional[uuid.UUID] = None
-    assignee_name: Optional[str] = None
+    assignee_id: uuid.UUID | None = None
+    assignee_name: str | None = None
     reporter_id: uuid.UUID
-    reporter_name: Optional[str] = None
-    due_date: Optional[datetime] = None
-    estimated_hours: Optional[float] = None
+    reporter_name: str | None = None
+    due_date: datetime | None = None
+    estimated_hours: float | None = None
     position: int
-    completed_at: Optional[datetime] = None
+    completed_at: datetime | None = None
     comment_count: int = 0
     attachment_count: int = 0
     created_at: datetime
@@ -88,6 +87,6 @@ class TaskOut(BaseModel):
 
 
 class TaskDetailOut(TaskOut):
-    comments: List[TaskCommentOut] = Field(default_factory=list)
-    attachments: List[TaskAttachmentOut] = Field(default_factory=list)
-    history: List[TaskHistoryOut] = Field(default_factory=list)
+    comments: list[TaskCommentOut] = Field(default_factory=list)
+    attachments: list[TaskAttachmentOut] = Field(default_factory=list)
+    history: list[TaskHistoryOut] = Field(default_factory=list)

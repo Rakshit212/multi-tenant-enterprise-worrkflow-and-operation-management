@@ -44,13 +44,16 @@ def get_unread_count(
     ctx: TenantContext = Depends(get_tenant_context),
     db: Session = Depends(get_db),
 ):
-    count = db.scalar(
-        select(func.count(Notification.id)).where(
-            Notification.organization_id == ctx.organization_id,
-            Notification.user_id == ctx.user.id,
-            Notification.is_read.is_(False),
+    count = (
+        db.scalar(
+            select(func.count(Notification.id)).where(
+                Notification.organization_id == ctx.organization_id,
+                Notification.user_id == ctx.user.id,
+                Notification.is_read.is_(False),
+            )
         )
-    ) or 0
+        or 0
+    )
     return UnreadCountResponse(unread_count=count)
 
 

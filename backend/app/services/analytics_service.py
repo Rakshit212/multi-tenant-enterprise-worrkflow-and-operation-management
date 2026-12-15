@@ -1,6 +1,6 @@
 import uuid
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,33 +24,25 @@ def invalidate_org_analytics_cache(organization_id: uuid.UUID) -> None:
     cache_backend.delete_prefix(f"analytics:{organization_id}")
 
 
-def compute_dashboard_analytics(
-    db: Session, organization_id: uuid.UUID
-) -> DashboardAnalyticsOut:
+def compute_dashboard_analytics(db: Session, organization_id: uuid.UUID) -> DashboardAnalyticsOut:
     cache_key = f"analytics:{organization_id}:dashboard"
     cached = cache_backend.get_json(cache_key)
     if cached:
         return DashboardAnalyticsOut(**cached)
 
     members = db.scalars(
-        select(OrganizationMember).where(
-            OrganizationMember.organization_id == organization_id
-        )
+        select(OrganizationMember).where(OrganizationMember.organization_id == organization_id)
     ).all()
     total_employees = len(members)
     active_employees = sum(1 for m in members if m.status == "active")
 
-    projects = db.scalars(
-        select(Project).where(Project.organization_id == organization_id)
-    ).all()
+    projects = db.scalars(select(Project).where(Project.organization_id == organization_id)).all()
     total_projects = len(projects)
     active_projects = sum(1 for p in projects if p.status == "active")
     completed_projects = sum(1 for p in projects if p.status == "completed")
 
-    tasks = db.scalars(
-        select(Task).where(Task.organization_id == organization_id)
-    ).all()
-    now = datetime.now(timezone.utc)
+    tasks = db.scalars(select(Task).where(Task.organization_id == organization_id)).all()
+    now = datetime.now(UTC)
     total_tasks = len(tasks)
     completed_tasks = sum(1 for t in tasks if t.status == "done")
     pending_tasks = sum(1 for t in tasks if t.status != "done")
@@ -65,13 +57,11 @@ def compute_dashboard_analytics(
     for t in tasks:
         task_status_counts[t.status] = task_status_counts.get(t.status, 0) + 1
         if t.status != "done" and t.due_date is not None:
-            due = t.due_date if t.due_date.tzinfo else t.due_date.replace(tzinfo=timezone.utc)
+            due = t.due_date if t.due_date.tzinfo else t.due_date.replace(tzinfo=UTC)
             if due < now:
                 overdue_tasks += 1
 
-    tickets = db.scalars(
-        select(Ticket).where(Ticket.organization_id == organization_id)
-    ).all()
+    tickets = db.scalars(select(Ticket).where(Ticket.organization_id == organization_id)).all()
     open_tickets = sum(1 for tk in tickets if tk.status in ("open", "in_progress", "waiting"))
     ticket_status_counts: dict[str, int] = {
         "open": 0,
@@ -141,10 +131,7 @@ def compute_dashboard_analytics(
     # Employee productivity
     user_ids = {m.user_id for m in members}
     users_by_id = (
-        {
-            u.id: u
-            for u in db.scalars(select(User).where(User.id.in_(user_ids))).all()
-        }
+        {u.id: u for u in db.scalars(select(User).where(User.id.in_(user_ids))).all()}
         if user_ids
         else {}
     )

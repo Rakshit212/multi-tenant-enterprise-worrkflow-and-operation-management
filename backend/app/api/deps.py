@@ -1,6 +1,6 @@
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional, Set
 
 import jwt
 from fastapi import Depends, Header, Request
@@ -26,9 +26,9 @@ class TenantContext:
     organization: Organization
     membership: OrganizationMember
     role: Role
-    permissions: Set[str]
-    ip_address: Optional[str] = None
-    user_agent: Optional[str] = None
+    permissions: set[str]
+    ip_address: str | None = None
+    user_agent: str | None = None
 
     @property
     def organization_id(self) -> uuid.UUID:
@@ -41,7 +41,7 @@ class TenantContext:
 
 
 def get_current_user(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
     if not credentials or not credentials.credentials:
@@ -49,18 +49,18 @@ def get_current_user(
 
     try:
         payload = decode_token(credentials.credentials)
-    except jwt.ExpiredSignatureError:
-        raise UnauthorizedError("Access token has expired")
-    except jwt.PyJWTError:
-        raise UnauthorizedError("Invalid authentication token")
+    except jwt.ExpiredSignatureError as exc:
+        raise UnauthorizedError("Access token has expired") from exc
+    except jwt.PyJWTError as exc:
+        raise UnauthorizedError("Invalid authentication token") from exc
 
     if payload.get("type") != "access":
         raise UnauthorizedError("Invalid token type")
 
     try:
         user_id = uuid.UUID(str(payload.get("sub")))
-    except ValueError:
-        raise UnauthorizedError("Malformed token subject")
+    except ValueError as exc:
+        raise UnauthorizedError("Malformed token subject") from exc
 
     user = db.get(User, user_id)
     if not user or not user.is_active:
@@ -71,7 +71,7 @@ def get_current_user(
 
 def get_tenant_context(
     request: Request,
-    x_organization_id: Optional[str] = Header(default=None, alias="X-Organization-ID"),
+    x_organization_id: str | None = Header(default=None, alias="X-Organization-ID"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> TenantContext:
@@ -90,8 +90,8 @@ def get_tenant_context(
     if x_organization_id:
         try:
             org_uuid = uuid.UUID(x_organization_id.strip())
-        except ValueError:
-            raise ForbiddenError("Invalid X-Organization-ID header")
+        except ValueError as exc:
+            raise ForbiddenError("Invalid X-Organization-ID header") from exc
         membership = db.scalar(stmt.where(OrganizationMember.organization_id == org_uuid))
         if not membership:
             raise ForbiddenError("You do not belong to the requested organization")
@@ -123,9 +123,7 @@ def require_permission(permission_code: str) -> Callable[[TenantContext], Tenant
 
     def _checker(ctx: TenantContext = Depends(get_tenant_context)) -> TenantContext:
         if not ctx.has_permission(permission_code):
-            raise ForbiddenError(
-                f"Permission '{permission_code}' is required for this action"
-            )
+            raise ForbiddenError(f"Permission '{permission_code}' is required for this action")
         return ctx
 
     return _checker

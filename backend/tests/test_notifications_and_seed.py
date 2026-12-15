@@ -70,9 +70,7 @@ def test_notifications_and_organization_switching(client):
     assert notifs.status_code == 200
     first_id = notifs.json()["items"][0]["id"]
 
-    mark_one = client.patch(
-        f"/api/v1/notifications/{first_id}/read", headers=tm_headers
-    )
+    mark_one = client.patch(f"/api/v1/notifications/{first_id}/read", headers=tm_headers)
     assert mark_one.status_code == 200
     assert mark_one.json()["is_read"] is True
 

@@ -1,6 +1,5 @@
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy import or_, select
@@ -83,9 +82,9 @@ def _load_project(db: Session, project_id: uuid.UUID, org_id: uuid.UUID) -> Proj
 
 @router.get("", response_model=PaginatedResponse[ProjectOut])
 def list_projects(
-    search: Optional[str] = Query(default=None),
-    status_filter: Optional[str] = Query(default=None, alias="status"),
-    priority: Optional[str] = Query(default=None),
+    search: str | None = Query(default=None),
+    status_filter: str | None = Query(default=None, alias="status"),
+    priority: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
     ctx: TenantContext = Depends(require_permission("project:read")),
@@ -207,9 +206,7 @@ def update_project(
     ctx: TenantContext = Depends(require_permission("project:update")),
     db: Session = Depends(get_db),
 ):
-    project = get_org_scoped_or_404(
-        db, Project, project_id, ctx.organization_id, label="Project"
-    )
+    project = get_org_scoped_or_404(db, Project, project_id, ctx.organization_id, label="Project")
     if payload.manager_id is not None:
         ensure_user_in_organization(db, payload.manager_id, ctx.organization_id)
         project.manager_id = payload.manager_id
@@ -250,9 +247,7 @@ def delete_project(
     ctx: TenantContext = Depends(require_permission("project:delete")),
     db: Session = Depends(get_db),
 ):
-    project = get_org_scoped_or_404(
-        db, Project, project_id, ctx.organization_id, label="Project"
-    )
+    project = get_org_scoped_or_404(db, Project, project_id, ctx.organization_id, label="Project")
     record_audit_log(
         db,
         action="project.deleted",
@@ -277,9 +272,7 @@ def add_project_member(
     ctx: TenantContext = Depends(require_permission("project:update")),
     db: Session = Depends(get_db),
 ):
-    project = get_org_scoped_or_404(
-        db, Project, project_id, ctx.organization_id, label="Project"
-    )
+    project = get_org_scoped_or_404(db, Project, project_id, ctx.organization_id, label="Project")
     ensure_user_in_organization(db, payload.user_id, ctx.organization_id)
     existing = db.scalar(
         select(ProjectMember).where(
@@ -309,9 +302,7 @@ def remove_project_member(
     ctx: TenantContext = Depends(require_permission("project:update")),
     db: Session = Depends(get_db),
 ):
-    project = get_org_scoped_or_404(
-        db, Project, project_id, ctx.organization_id, label="Project"
-    )
+    project = get_org_scoped_or_404(db, Project, project_id, ctx.organization_id, label="Project")
     member = db.scalar(
         select(ProjectMember).where(
             ProjectMember.project_id == project.id,
@@ -331,16 +322,14 @@ def get_project_analytics(
     ctx: TenantContext = Depends(require_permission("project:read")),
     db: Session = Depends(get_db),
 ):
-    project = get_org_scoped_or_404(
-        db, Project, project_id, ctx.organization_id, label="Project"
-    )
+    project = get_org_scoped_or_404(db, Project, project_id, ctx.organization_id, label="Project")
     tasks = db.scalars(
         select(Task).where(
             Task.project_id == project.id,
             Task.organization_id == ctx.organization_id,
         )
     ).all()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     by_status = {"todo": 0, "in_progress": 0, "in_review": 0, "done": 0}
     by_priority = {"low": 0, "medium": 0, "high": 0, "urgent": 0}
     overdue = 0
@@ -349,7 +338,7 @@ def get_project_analytics(
         by_status[t.status] = by_status.get(t.status, 0) + 1
         by_priority[t.priority] = by_priority.get(t.priority, 0) + 1
         if t.status != "done" and t.due_date is not None:
-            due = t.due_date if t.due_date.tzinfo else t.due_date.replace(tzinfo=timezone.utc)
+            due = t.due_date if t.due_date.tzinfo else t.due_date.replace(tzinfo=UTC)
             if due < now:
                 overdue += 1
 

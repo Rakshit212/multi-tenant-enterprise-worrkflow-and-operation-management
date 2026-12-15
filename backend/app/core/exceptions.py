@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 
 from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
@@ -16,7 +16,7 @@ class AppException(Exception):
         message: str,
         status_code: int = status.HTTP_400_BAD_REQUEST,
         code: str = "bad_request",
-        details: Optional[Any] = None,
+        details: Any | None = None,
     ) -> None:
         self.message = message
         self.status_code = status_code
@@ -90,9 +90,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         )
 
     @app.exception_handler(Exception)
-    async def unhandled_exception_handler(
-        request: Request, exc: Exception
-    ) -> JSONResponse:
+    async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
         logger.exception("Unhandled error on %s %s", request.method, request.url.path)
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,

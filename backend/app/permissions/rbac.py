@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Dict, List, Set
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,19 +14,26 @@ class RoleSpec:
     hierarchy_level: int
 
 
-ROLE_SPECS: List[RoleSpec] = [
+ROLE_SPECS: list[RoleSpec] = [
     RoleSpec("super_admin", "Super Admin", "Platform-wide administrator", 100),
     RoleSpec("org_admin", "Organization Admin", "Full organization administration", 80),
-    RoleSpec("project_manager", "Project Manager", "Manage projects, tasks, tickets, and approvals", 60),
+    RoleSpec(
+        "project_manager", "Project Manager", "Manage projects, tasks, tickets, and approvals", 60
+    ),
     RoleSpec("team_leader", "Team Leader", "Coordinate tasks, tickets, and team reviews", 40),
     RoleSpec("employee", "Employee", "Execute assigned tasks, raise tickets, submit requests", 20),
 ]
 
-PERMISSIONS_CATALOG: List[tuple[str, str, str, str]] = [
+PERMISSIONS_CATALOG: list[tuple[str, str, str, str]] = [
     ("org:read", "org", "read", "View organization settings and summary"),
     ("org:update", "org", "update", "Update organization profile and settings"),
     ("employee:read", "employee", "read", "View employee directory"),
-    ("employee:manage", "employee", "manage", "Invite, edit, assign roles, and toggle employee status"),
+    (
+        "employee:manage",
+        "employee",
+        "manage",
+        "Invite, edit, assign roles, and toggle employee status",
+    ),
     ("project:read", "project", "read", "View organization projects"),
     ("project:create", "project", "create", "Create new projects"),
     ("project:update", "project", "update", "Edit project details, managers, and members"),
@@ -46,7 +52,7 @@ PERMISSIONS_CATALOG: List[tuple[str, str, str, str]] = [
     ("audit:read", "audit", "read", "View organization audit logs"),
 ]
 
-ROLE_PERMISSION_MAP: Dict[str, Set[str]] = {
+ROLE_PERMISSION_MAP: dict[str, set[str]] = {
     "super_admin": {code for code, _, _, _ in PERMISSIONS_CATALOG},
     "org_admin": {code for code, _, _, _ in PERMISSIONS_CATALOG},
     "project_manager": {
@@ -100,11 +106,9 @@ ROLE_PERMISSION_MAP: Dict[str, Set[str]] = {
 }
 
 
-def ensure_roles_and_permissions(db: Session) -> Dict[str, Role]:
+def ensure_roles_and_permissions(db: Session) -> dict[str, Role]:
     """Idempotently seed system roles, permissions, and their mappings."""
-    existing_perms = {
-        p.code: p for p in db.scalars(select(Permission)).all()
-    }
+    existing_perms = {p.code: p for p in db.scalars(select(Permission)).all()}
     for code, resource, action, desc in PERMISSIONS_CATALOG:
         if code not in existing_perms:
             perm = Permission(code=code, resource=resource, action=action, description=desc)
@@ -127,8 +131,7 @@ def ensure_roles_and_permissions(db: Session) -> Dict[str, Role]:
             existing_roles[spec.name] = role
 
     existing_links = {
-        (rp.role_id, rp.permission_id)
-        for rp in db.scalars(select(RolePermission)).all()
+        (rp.role_id, rp.permission_id) for rp in db.scalars(select(RolePermission)).all()
     }
     for role_name, perm_codes in ROLE_PERMISSION_MAP.items():
         role = existing_roles[role_name]
@@ -143,5 +146,5 @@ def ensure_roles_and_permissions(db: Session) -> Dict[str, Role]:
     return existing_roles
 
 
-def get_permissions_for_role(role_name: str) -> Set[str]:
+def get_permissions_for_role(role_name: str) -> set[str]:
     return ROLE_PERMISSION_MAP.get(role_name, set())

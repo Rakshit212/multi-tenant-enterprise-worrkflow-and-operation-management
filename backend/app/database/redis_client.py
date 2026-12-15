@@ -1,6 +1,6 @@
 import json
 import time
-from typing import Any, Optional
+from typing import Any
 
 import redis
 
@@ -12,11 +12,11 @@ class CacheBackend:
     """Redis cache wrapper with automatic in-memory fallback for standalone dev/tests."""
 
     def __init__(self) -> None:
-        self._client: Optional[redis.Redis] = None
-        self._memory_store: dict[str, tuple[str, Optional[float]]] = {}
+        self._client: redis.Redis | None = None
+        self._memory_store: dict[str, tuple[str, float | None]] = {}
         self._redis_checked = False
 
-    def _get_redis(self) -> Optional[redis.Redis]:
+    def _get_redis(self) -> redis.Redis | None:
         if not self._redis_checked:
             self._redis_checked = True
             try:
@@ -33,7 +33,7 @@ class CacheBackend:
                 self._client = None
         return self._client
 
-    def get_json(self, key: str) -> Optional[Any]:
+    def get_json(self, key: str) -> Any | None:
         client = self._get_redis()
         if client is not None:
             try:

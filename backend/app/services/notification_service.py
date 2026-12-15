@@ -1,6 +1,5 @@
 import asyncio
 import uuid
-from typing import Optional
 
 from sqlalchemy.orm import Session
 
@@ -18,7 +17,7 @@ def create_notification(
     notif_type: str,
     title: str,
     message: str,
-    link: Optional[str] = None,
+    link: str | None = None,
     send_email: bool = False,
 ) -> Notification:
     """Create a persistent notification and dispatch real-time WebSocket & optional email."""

@@ -1,6 +1,5 @@
 import uuid
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
 from fastapi.responses import FileResponse
@@ -138,11 +137,11 @@ def _load_task(db: Session, task_id: uuid.UUID, org_id: uuid.UUID) -> Task:
 
 @router.get("", response_model=PaginatedResponse[TaskOut])
 def list_tasks(
-    search: Optional[str] = Query(default=None),
-    project_id: Optional[uuid.UUID] = Query(default=None),
-    status_filter: Optional[str] = Query(default=None, alias="status"),
-    priority: Optional[str] = Query(default=None),
-    assignee_id: Optional[uuid.UUID] = Query(default=None),
+    search: str | None = Query(default=None),
+    project_id: uuid.UUID | None = Query(default=None),
+    status_filter: str | None = Query(default=None, alias="status"),
+    priority: str | None = Query(default=None),
+    assignee_id: uuid.UUID | None = Query(default=None),
     sort_by: str = Query(default="created_at", pattern="^(created_at|due_date|priority|position)$"),
     sort_order: str = Query(default="desc", pattern="^(asc|desc)$"),
     page: int = Query(default=1, ge=1),
@@ -190,7 +189,7 @@ def create_task(
     if payload.assignee_id is not None:
         ensure_user_in_organization(db, payload.assignee_id, ctx.organization_id)
 
-    completed_at = datetime.now(timezone.utc) if payload.status == "done" else None
+    completed_at = datetime.now(UTC) if payload.status == "done" else None
     task = Task(
         organization_id=ctx.organization_id,
         project_id=project.id,
@@ -264,9 +263,7 @@ def update_task(
     ctx: TenantContext = Depends(require_permission("task:update")),
     db: Session = Depends(get_db),
 ):
-    task = get_org_scoped_or_404(
-        db, Task, task_id, ctx.organization_id, label="Task"
-    )
+    task = get_org_scoped_or_404(db, Task, task_id, ctx.organization_id, label="Task")
     updates = payload.model_dump(exclude_unset=True)
 
     if "assignee_id" in updates and updates["assignee_id"] is not None:
@@ -289,9 +286,7 @@ def update_task(
             setattr(task, field, new_val)
 
     if "status" in updates:
-        task.completed_at = (
-            datetime.now(timezone.utc) if task.status == "done" else None
-        )
+        task.completed_at = datetime.now(UTC) if task.status == "done" else None
 
     _recalculate_project_progress(db, task.project_id)
 
@@ -334,9 +329,7 @@ def delete_task(
     ctx: TenantContext = Depends(require_permission("task:delete")),
     db: Session = Depends(get_db),
 ):
-    task = get_org_scoped_or_404(
-        db, Task, task_id, ctx.organization_id, label="Task"
-    )
+    task = get_org_scoped_or_404(db, Task, task_id, ctx.organization_id, label="Task")
     project_id = task.project_id
     record_audit_log(
         db,
@@ -357,16 +350,16 @@ def delete_task(
     return MessageResponse(message="Task deleted successfully")
 
 
-@router.post("/{task_id}/comments", response_model=TaskCommentOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{task_id}/comments", response_model=TaskCommentOut, status_code=status.HTTP_201_CREATED
+)
 def add_task_comment(
     task_id: uuid.UUID,
     payload: TaskCommentCreate,
     ctx: TenantContext = Depends(require_permission("task:read")),
     db: Session = Depends(get_db),
 ):
-    task = get_org_scoped_or_404(
-        db, Task, task_id, ctx.organization_id, label="Task"
-    )
+    task = get_org_scoped_or_404(db, Task, task_id, ctx.organization_id, label="Task")
     comment = TaskComment(
         organization_id=ctx.organization_id,
         task_id=task.id,
@@ -398,19 +391,17 @@ def add_task_comment(
     )
 
 
-@router.post("/{task_id}/attachments", response_model=TaskAttachmentOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{task_id}/attachments", response_model=TaskAttachmentOut, status_code=status.HTTP_201_CREATED
+)
 async def upload_task_attachment(
     task_id: uuid.UUID,
     file: UploadFile = File(...),
     ctx: TenantContext = Depends(require_permission("task:update")),
     db: Session = Depends(get_db),
 ):
-    task = get_org_scoped_or_404(
-        db, Task, task_id, ctx.organization_id, label="Task"
-    )
-    orig_name, stored_name, content_type, size = await save_upload_file(
-        file, ctx.organization_id
-    )
+    task = get_org_scoped_or_404(db, Task, task_id, ctx.organization_id, label="Task")
+    orig_name, stored_name, content_type, size = await save_upload_file(file, ctx.organization_id)
     attachment = TaskAttachment(
         organization_id=ctx.organization_id,
         task_id=task.id,

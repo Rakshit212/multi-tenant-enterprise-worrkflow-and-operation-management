@@ -1,6 +1,5 @@
 import uuid
 from datetime import date, datetime
-from typing import Optional
 
 from sqlalchemy import (
     Date,
@@ -20,9 +19,7 @@ from app.models.mixins import TimestampMixin, UUIDPrimaryKeyMixin, utcnow
 
 class Project(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "projects"
-    __table_args__ = (
-        UniqueConstraint("organization_id", "key", name="uq_org_project_key"),
-    )
+    __table_args__ = (UniqueConstraint("organization_id", "key", name="uq_org_project_key"),)
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -32,17 +29,17 @@ class Project(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     key: Mapped[str] = mapped_column(String(16), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), default="active", index=True, nullable=False)
     priority: Mapped[str] = mapped_column(String(32), default="medium", nullable=False)
-    manager_id: Mapped[Optional[uuid.UUID]] = mapped_column(
+    manager_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid(as_uuid=True),
         ForeignKey("users.id", ondelete="SET NULL"),
         index=True,
         nullable=True,
     )
-    start_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
-    deadline: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    deadline: Mapped[date | None] = mapped_column(Date, nullable=True)
     progress: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     created_by: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -66,9 +63,7 @@ class Project(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
 class ProjectMember(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "project_members"
-    __table_args__ = (
-        UniqueConstraint("project_id", "user_id", name="uq_project_member_user"),
-    )
+    __table_args__ = (UniqueConstraint("project_id", "user_id", name="uq_project_member_user"),)
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
         Uuid(as_uuid=True),

@@ -29,3 +29,14 @@ All dates and commits recorded here reflect actual engineering work performed in
   - Live FastAPI + seeded database smoke test verified against running Uvicorn instance.
 - **Git Commit Hash**: Recorded in local `main` branch history (`git log`).
 - **Pending Work**: Create/push remote GitHub repository `https://github.com/Rakshit212/enterpriseflow` once `gh` CLI is installed/authenticated, and optionally deploy to a cloud provider.
+
+## 20-Day Plan – Day 1 – 2026-12-16 (Backend Code Quality)
+- **Development Objective**: Configure Ruff, Black, and MyPy for the FastAPI backend, resolve all linting/formatting/type issues, and link the GitHub repository remote.
+- **Features Implemented**:
+  - Added `backend/pyproject.toml` with Black, Ruff, and MyPy configuration and `backend/requirements-dev.txt`.
+  - Updated `.github/workflows/ci.yml` to enforce `ruff check .`, `black --check .`, and `mypy app` in CI.
+  - Resolved type narrowing and protocol constraints in `tenant_repository.py`, `reminder_tasks.py`, `employees.py`, and `approvals.py`.
+  - Standardized Python 3.12+ union/collection typing, exception chaining (`raise ... from exc`), and Black formatting across all 57 backend files.
+  - Updated `README.md` repository link to `https://github.com/Rakshit212/multi-tenant-enterprise-worrkflow-and-operation-management`.
+- **Tests Performed**: `ruff check .`, `black --check .`, `mypy app`, and `pytest -v` (8/8 passed).
+- **Pending Work**: Day 2 (Frontend ESLint & Prettier setup).

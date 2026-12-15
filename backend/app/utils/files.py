@@ -23,7 +23,9 @@ ALLOWED_EXTENSIONS = {
 }
 
 
-async def save_upload_file(upload_file: UploadFile, organization_id: uuid.UUID) -> tuple[str, str, str, int]:
+async def save_upload_file(
+    upload_file: UploadFile, organization_id: uuid.UUID
+) -> tuple[str, str, str, int]:
     """Validate and persist an uploaded file into an org-scoped upload folder."""
     original_name = Path(upload_file.filename or "attachment").name
     ext = Path(original_name).suffix.lower()
